@@ -7609,19 +7609,20 @@
 
   function current() { return lang; }
 
-  /* Once the user picks a language by hand, ?lang= must stop overriding it —
-     otherwise the next reload snaps back to the shared link's language.
-     Drop only the lang param; leave the hub's own ?cat= untouched. */
-  function dropLangParam() {
+  /* Keep the chosen language in the URL so a shared link opens in the same
+     language. English is the default, so it stays clean (no ?lang=en), and
+     any other query (?cat=puzzle) is preserved. */
+  function syncLangParam(code) {
     try {
       var loc = global.location;
-      if (!loc || !loc.search || !/[?&]lang=/.test(loc.search)) return;
+      if (!loc || !global.history || !global.history.replaceState) return;
       var parts = loc.search.replace(/^\?/, '').split('&').filter(function (p) {
         return p && !/^lang=/.test(p);
       });
+      if (code && code !== DEFAULT) parts.push('lang=' + encodeURIComponent(code));
       var url = loc.pathname + (parts.length ? '?' + parts.join('&') : '') + (loc.hash || '');
-      if (global.history && global.history.replaceState) global.history.replaceState(null, '', url);
-    } catch (e) { /* older browsers: silently keep the param */ }
+      if (url !== loc.pathname + loc.search + loc.hash) global.history.replaceState(null, '', url);
+    } catch (e) { /* older browsers: keep the URL as-is */ }
   }
 
   function setLang(code, opts) {
@@ -7629,7 +7630,7 @@
     if (!next || next === lang) return false;
     lang = next;
     try { global.localStorage.setItem(STORE_KEY, next); } catch (e) {}
-    dropLangParam();
+    syncLangParam(next);
     apply();
     renderSwitcher();
     renderHome();
@@ -8079,6 +8080,7 @@
       global.addEventListener('storage', function (e) {
         if (e.key === STORE_KEY && e.newValue && normalize(e.newValue) && normalize(e.newValue) !== lang) {
           lang = normalize(e.newValue);
+          syncLangParam(lang);
           apply();
           renderSwitcher();
           renderHome();
@@ -8165,10 +8167,112 @@
     if (/[?&]wg_stat=force(?:&|#|$)/.test(global.location.search))
       gc.allow_local = true;
 
+    /* ---- Event tracking ------------------------------------------------
+       Four rows per game on the dashboard, so pageviews can be turned into a
+       funnel:
+
+         open/<game>     a card on the hub was clicked
+         start/<game>    a round actually started (START / PLAY AGAIN / first tap)
+         over/<game>     the game-over overlay appeared
+         share/<game>    the score was shared
+
+       The path doubles as the event name and must not start with "/" —
+       GoatCounter rejects that, so the names are relative on purpose.
+
+       Listeners are delegated from one document-level handler, so no
+       per-game edits are needed and new games inherit the tracking. Events
+       fired before analytics.js finishes loading are queued. */
+    var pending = [];
+
+    function sendEvent(name) {
+      try {
+        if (global.goatcounter && typeof global.goatcounter.count === 'function') {
+          global.goatcounter.count({ event: true, path: name });
+          return true;
+        }
+      } catch (e) { /* analytics must never break a game */ }
+      return false;
+    }
+
+    function track(name) {
+      if (!name) return;
+      if (!sendEvent(name)) pending.push(name);
+    }
+
+    function flushEvents() {
+      while (pending.length) {
+        if (!sendEvent(pending[0])) break;
+        pending.shift();
+      }
+    }
+
+    function gameId() {
+      var seg = String(global.location.pathname || '/').replace(/\/+$/, '').split('/').pop();
+      if (!seg || seg === 'web-games' || seg === 'index.html') return '';
+      return seg;
+    }
+
+    function initEvents() {
+      var me = gameId();
+      var overSent = false;
+
+      doc.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+
+        var card = t.closest('a.card');
+        if (card && !me) {
+          var href = card.getAttribute('href') || '';
+          var id = href.replace(/\/+$/, '').split('/').pop();
+          if (id) track('open/' + id);
+          return;
+        }
+
+        var btn = t.closest('#btn-start,#btn-retry,#btn-again,#btn-share');
+        if (!btn || !me) return;
+        if (btn.id === 'btn-share') {
+          track('share/' + me);
+        } else {
+          overSent = false;
+          track('start/' + me);
+        }
+      }, true);
+
+      /* Games without a start overlay (minesweeper, tic-tac-toe, …) begin on
+         the first interaction; count that once per page load. */
+      if (me && !doc.getElementById('start-overlay')) {
+        var armed = false;
+        var firstMove = function () {
+          if (armed) return;
+          armed = true;
+          track('start/' + me);
+        };
+        doc.addEventListener('pointerdown', firstMove, { capture: true, once: true });
+        doc.addEventListener('keydown', firstMove, { capture: true, once: true });
+      }
+
+      /* The game-over overlay is toggled with the `hidden` class everywhere. */
+      var over = doc.getElementById('over-overlay') || doc.getElementById('win-overlay');
+      if (me && over && global.MutationObserver) {
+        new global.MutationObserver(function () {
+          if (!over.classList.contains('hidden') && !overSent) {
+            overSent = true;
+            track('over/' + me);
+          }
+        }).observe(over, { attributes: true, attributeFilter: ['class'] });
+      }
+    }
+
+    if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', initEvents);
+    else initEvents();
+
+    global.WG.track = track;   /* game code may emit its own events */
+
     var s = doc.createElement('script');
     s.async = true;
     s.src = base + 'analytics.js';
     s.setAttribute('data-goatcounter', GC_SITE);
+    s.onload = flushEvents;
     (doc.head || doc.documentElement).appendChild(s);
   })();
 

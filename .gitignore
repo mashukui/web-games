@@ -10,3 +10,8 @@ __probe.html
 __viewport-probe.html
 __press-probe.html
 __d.html
+
+# 测试与本地校验产物
+.pw-browsers/
+test-results/
+playwright-report/

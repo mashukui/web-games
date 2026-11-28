@@ -93,6 +93,19 @@ python3 -m http.server 8080
 
 > Most games also work by double-clicking the file directly (only clipboard sharing needs an http context).
 
+### Checks
+
+The site is plain static files, but the repo ships two zero-dependency build/check scripts and a Playwright smoke suite:
+
+```bash
+npm install
+npm run build   # regenerate static hub cards, canonical/hreflang blocks, sitemap.xml and robots.txt
+npm run check   # registry ↔ folders, i18n keys/placeholders, links, SEO tags, stale output
+npm test        # 48 games + hub in headless Chromium
+```
+
+Run `npm run build` after adding a game (the hub cards and sitemap are generated), and `npm run check` before opening a PR. CI runs both on every push.
+
 ## 📁 Project Structure
 
 ```
@@ -160,8 +173,9 @@ This is an open collection — PRs adding new games are very welcome! Keep the s
 1. Create `yourgame/index.html` — a **single self-contained file**: zero dependencies, responsive controls (touch + mouse/keyboard), best score in localStorage, mute toggle, SEO/OG meta tags, footer linking back to `../`
 2. Add the strings to `i18n.js` (`game.<id>`, `hub.desc.<id>`, plus your own `<prefix>.*` keys) for all 8 languages — never hardcode UI text
 3. Add one entry to the `GAMES` array in the root `index.html` (pick an existing category: Arcade / Classic / Puzzle / Action)
-4. Add one row to the games table in this README
-5. Open a pull request 🎉
+4. Run `npm run build` — regenerates the static hub cards, the canonical/hreflang block and `sitemap.xml`
+5. Add one row to the games table in this README
+6. Run `npm run check`, then open a pull request 🎉
 
 Quality over quantity — a polished game people replay beats ten rough ones.
 

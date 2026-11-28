@@ -1,0 +1,16 @@
+{
+  "name": "web-games",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Static checks and smoke tests for the Web Games collection",
+  "scripts": {
+    "build": "node tools/build-hub.mjs && node tools/build-seo.mjs",
+    "check": "node tools/build-hub.mjs --check && node tools/build-seo.mjs --check && node tools/check.mjs",
+    "serve": "node tools/serve.mjs",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0"
+  }
+}
