@@ -29,16 +29,13 @@ export function headBlock(page) {
 }
 
 export function sitemap() {
-  const entries = pages().map((page) => {
-    const links = [
-      ...LANGS.map((lang) => `    <xhtml:link rel="alternate" hreflang="${lang}" href="${altUrl(page, lang)}"/>`),
-      `    <xhtml:link rel="alternate" hreflang="x-default" href="${page.url}"/>`,
-    ];
-    return [`  <url>`, `    <loc>${page.url}</loc>`, ...links, `  </url>`].join('\n');
-  });
+  /* Keep this a plain URL list. hreflang lives in each page's <head>; Google's
+     multilingual sitemap format requires one <url> per language variant, and a
+     half-implemented xhtml:link set makes the whole sitemap unreadable in GSC. */
+  const entries = pages().map((page) => [`  <url>`, `    <loc>${page.url}</loc>`, `  </url>`].join('\n'));
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ...entries,
     '</urlset>',
     '',
