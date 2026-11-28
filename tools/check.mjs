@@ -119,7 +119,7 @@ const sitemap = readPage('sitemap.xml');
 const urlCount = (sitemap.match(/<url>/g) || []).length;
 if (urlCount !== all.length) fail(`sitemap: ${urlCount} <url> entries for ${all.length} pages`);
 for (const page of all) if (!sitemap.includes(`<loc>${page.url}</loc>`)) fail(`sitemap: missing ${page.url}`);
-if (!sitemap.includes('xmlns:xhtml="http://www.w3.org/1999/xhtml"')) fail('sitemap: xhtml namespace missing');
+if (sitemap.includes('xhtml:link')) fail('sitemap: hreflang belongs in the page <head>, not the sitemap');
 
 const robots = readPage('robots.txt');
 if (!robots.includes(`Sitemap: ${SITE}sitemap.xml`)) fail('robots.txt: sitemap line missing');
