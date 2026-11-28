@@ -102,6 +102,7 @@ npm install
 npm run build   # regenerate static hub cards, canonical/hreflang blocks, sitemap.xml and robots.txt
 npm run check   # registry ↔ folders, i18n keys/placeholders, links, SEO tags, stale output
 npm test        # 48 games + hub in headless Chromium
+npm run indexnow # submit all pages to IndexNow (Bing/Yandex); needs the key file at the repo root
 ```
 
 Run `npm run build` after adding a game (the hub cards and sitemap are generated), and `npm run check` before opening a PR. CI runs both on every push.
