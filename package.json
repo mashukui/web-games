@@ -8,7 +8,8 @@
     "build": "node tools/build-hub.mjs && node tools/build-seo.mjs",
     "check": "node tools/build-hub.mjs --check && node tools/build-seo.mjs --check && node tools/check.mjs",
     "serve": "node tools/serve.mjs",
-    "test": "playwright test"
+    "test": "playwright test",
+    "indexnow": "node tools/indexnow.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0"
