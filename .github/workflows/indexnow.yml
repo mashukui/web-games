@@ -1,17 +1,17 @@
 name: indexnow
 
 on:
-  workflow_run:
-    workflows: ["pages build and deployment"]
-    types: [completed]
+  push:
+    branches: [main]
   workflow_dispatch:
+
+concurrency: indexnow
 
 permissions:
   contents: read
 
 jobs:
   submit:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +21,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      # Pages deploys asynchronously after the push; wait until the key file the
+      # IndexNow API will fetch is actually live before submitting.
+      - name: Wait for the deployed key file
+        run: |
+          keyfile=$(ls *.txt | grep -E '^[a-f0-9]{32}\.txt$' | head -1)
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://mashukui.github.io/web-games/$keyfile")
+            echo "attempt $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 10
+          done
+          echo "key file never went live"; exit 1
 
       - name: Submit all pages to IndexNow
         run: node tools/indexnow.mjs
