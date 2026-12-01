@@ -88,6 +88,9 @@ for (const page of all) {
   else descs.set(desc[1], page.file);
 
   if (!/<html lang="en"/.test(html)) fail(`${page.file}: <html lang="en"> missing`);
+
+  const h1s = (html.match(/<h1[\s>]/g) || []).length;
+  if (h1s !== 1) fail(`${page.file}: expected exactly one <h1>, found ${h1s}`);
   if (!/property="og:title"/.test(html)) fail(`${page.file}: og:title missing`);
   if (!/data-title-key="/.test(html)) fail(`${page.file}: data-title-key missing`);
 
