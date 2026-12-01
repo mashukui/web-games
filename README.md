@@ -171,7 +171,7 @@ The hub's game registry lives in the `GAMES` array inside `index.html` — one e
 
 This is an open collection — PRs adding new games are very welcome! Keep the spec:
 
-1. Create `yourgame/index.html` — a **single self-contained file**: zero dependencies, responsive controls (touch + mouse/keyboard), best score in localStorage, mute toggle, SEO/OG meta tags, footer linking back to `../`
+1. Create `yourgame/index.html` — a **single self-contained file**: zero dependencies, responsive controls (touch + mouse/keyboard), best score in localStorage, mute toggle, exactly one `<h1>` with the game name, SEO/OG meta tags, footer linking back to `../`
 2. Add the strings to `i18n.js` (`game.<id>`, `hub.desc.<id>`, plus your own `<prefix>.*` keys) for all 8 languages — never hardcode UI text
 3. Add one entry to the `GAMES` array in the root `index.html` (pick an existing category: Arcade / Classic / Puzzle / Action)
 4. Run `npm run build` — regenerates the static hub cards, the canonical/hreflang block and `sitemap.xml`
